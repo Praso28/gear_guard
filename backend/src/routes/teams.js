@@ -56,7 +56,7 @@ router.get('/', authenticateToken, getAllTeams);
 router.get(
     '/:id',
     authenticateToken,
-    [param('id').isUUID().withMessage('Invalid team ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid team ID'), validate],
     getTeamById
 );
 
@@ -117,7 +117,7 @@ router.put(
     '/:id',
     authenticateToken,
     requireManager,
-    [param('id').isUUID().withMessage('Invalid team ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid team ID'), validate],
     updateTeam
 );
 
@@ -157,8 +157,8 @@ router.post(
     authenticateToken,
     requireManager,
     [
-        param('id').isUUID().withMessage('Invalid team ID'),
-        body('user_id').isUUID().withMessage('Valid user ID required'),
+        param('id').isUUID('loose').withMessage('Invalid team ID'),
+        body('user_id').isUUID('loose').withMessage('Valid user ID required'),
         validate,
     ],
     addTeamMember
@@ -192,8 +192,8 @@ router.delete(
     authenticateToken,
     requireManager,
     [
-        param('id').isUUID().withMessage('Invalid team ID'),
-        param('userId').isUUID().withMessage('Invalid user ID'),
+        param('id').isUUID('loose').withMessage('Invalid team ID'),
+        param('userId').isUUID('loose').withMessage('Invalid user ID'),
         validate,
     ],
     removeTeamMember
@@ -221,7 +221,7 @@ router.delete(
     '/:id',
     authenticateToken,
     requireManager,
-    [param('id').isUUID().withMessage('Invalid team ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid team ID'), validate],
     deleteTeam
 );
 

@@ -13,7 +13,8 @@ import Layout from '../../components/layout/Layout';
 import KanbanColumn from '../../components/kanban/KanbanColumn';
 import RequestCard from '../../components/kanban/RequestCard';
 import api from '../../lib/api';
-import { KANBAN_COLUMNS } from '../../lib/constants';
+import { KANBAN_COLUMNS, ROLES } from '../../lib/constants';
+import useAuthStore from '../../store/authStore';
 import { toast } from 'react-hot-toast';
 
 export default function KanbanPage() {
@@ -25,6 +26,8 @@ export default function KanbanPage() {
     });
     const [loading, setLoading] = useState(true);
     const [activeId, setActiveId] = useState(null);
+    const [teams, setTeams] = useState([]);
+    const user = useAuthStore((state) => state.user);
 
     const sensors = useSensors(
         useSensor(PointerSensor, {
@@ -36,7 +39,40 @@ export default function KanbanPage() {
 
     useEffect(() => {
         fetchRequests();
+        fetchTeams();
     }, []);
+
+    const fetchTeams = async () => {
+        try {
+            const response = await api.get('/api/teams');
+            setTeams(response.data.data || []);
+        } catch (error) {
+            console.error('Failed to fetch teams:', error);
+        }
+    };
+
+    // Managers can assign on any request; technicians on their own teams'.
+    // Candidates are the members of the request's team (the API enforces both).
+    const getAssignOptions = (request) => {
+        const team = teams.find((t) => t.id === request.team_id);
+        if (!team || !user) return [];
+        const isMember = team.members.some((m) => m.user_id === user.id);
+        if (user.role !== ROLES.MANAGER && !isMember) return [];
+        return team.members;
+    };
+
+    const handleAssign = async (request, technicianId) => {
+        try {
+            await api.patch(`/api/requests/${request.id}/assign`, {
+                assigned_technician_id: technicianId,
+            });
+            toast.success('Technician assigned');
+            fetchRequests();
+        } catch (error) {
+            // The api client already shows the error message
+            fetchRequests();
+        }
+    };
 
     const fetchRequests = async () => {
         try {
@@ -213,7 +249,7 @@ export default function KanbanPage() {
                                 <li>New → In Progress (requires assigned technician)</li>
                                 <li>In Progress → Repaired (requires duration hours)</li>
                                 <li>In Progress → Scrap (marks equipment as unusable)</li>
-                                <li>Only team members can move their team's requests</li>
+                                <li>Only team members can move their team&apos;s requests</li>
                             </ul>
                         </div>
                     </div>
@@ -234,6 +270,8 @@ export default function KanbanPage() {
                                 title={column.title}
                                 color={column.color}
                                 requests={requests[column.id] || []}
+                                getAssignOptions={getAssignOptions}
+                                onAssign={handleAssign}
                             />
                         ))}
                     </div>

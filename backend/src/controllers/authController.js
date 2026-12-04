@@ -3,6 +3,15 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/database');
 require('dotenv').config();
 
+// Seeded demo accounts (see database/seed.sql)
+const DEMO_EMAILS = [
+    'manager@gearguard.com',
+    'tech1@gearguard.com',
+    'tech2@gearguard.com',
+    'tech3@gearguard.com',
+    'user1@gearguard.com',
+];
+
 /**
  * Generate JWT access token
  */
@@ -32,7 +41,11 @@ const generateRefreshToken = (user) => {
  */
 const register = async (req, res, next) => {
     try {
-        const { email, password, full_name, role, phone } = req.body;
+        const { email, password, full_name, phone } = req.body;
+        // Self-registration always creates a plain User. Technician and Manager
+        // roles are granted by seeding or by an administrator, never by the
+        // caller, so nobody can sign themselves up as a Manager.
+        const role = 'User';
 
         // Check if user already exists
         const existingUser = await db.query(
@@ -56,7 +69,7 @@ const register = async (req, res, next) => {
             `INSERT INTO users (email, password_hash, full_name, role, phone)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, email, full_name, role, phone, is_active, created_at`,
-            [email, password_hash, full_name, role || 'User', phone]
+            [email, password_hash, full_name, role, phone]
         );
 
         const user = result.rows[0];
@@ -300,6 +313,14 @@ const updateProfile = async (req, res, next) => {
                 return res.status(400).json({
                     success: false,
                     message: 'Current password required to change password',
+                });
+            }
+
+            // Keep the public demo accounts usable for every visitor
+            if (process.env.DEMO_MODE === 'true' && DEMO_EMAILS.includes(req.user.email)) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'Demo account passwords cannot be changed',
                 });
             }
 

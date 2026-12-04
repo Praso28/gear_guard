@@ -1,19 +1,29 @@
 import { useRouter } from 'next/router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import useAuthStore from '../../store/authStore';
 import Header from './Header';
 
 export default function Layout({ children, requireAuth = true }) {
     const router = useRouter();
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+    // The first client render uses the prerendered (logged-out) state. Wait
+    // until the saved session is restored before deciding to redirect, or a
+    // page reload would bounce a signed-in user to /login.
+    const [hydrated, setHydrated] = useState(false);
 
     useEffect(() => {
-        if (requireAuth && !isAuthenticated) {
-            router.push('/login');
-        }
-    }, [isAuthenticated, requireAuth, router]);
+        const unsubscribe = useAuthStore.persist.onFinishHydration(() => setHydrated(true));
+        setHydrated(useAuthStore.persist.hasHydrated());
+        return unsubscribe;
+    }, []);
 
-    if (requireAuth && !isAuthenticated) {
+    useEffect(() => {
+        if (hydrated && requireAuth && !isAuthenticated) {
+            router.replace('/login');
+        }
+    }, [hydrated, isAuthenticated, requireAuth, router]);
+
+    if (requireAuth && (!hydrated || !isAuthenticated)) {
         return (
             <div className="min-h-screen flex items-center justify-center">
                 <div className="text-center">

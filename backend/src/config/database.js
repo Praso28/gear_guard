@@ -3,13 +3,15 @@ require('dotenv').config();
 
 // Production uses DATABASE_URL (Render provides this automatically)
 // Development can use individual DB_* environment variables
-const isProduction = process.env.NODE_ENV === 'production';
+// Hosted Postgres (Render, Neon) needs TLS; set DATABASE_SSL=false for a
+// local or CI database reached through DATABASE_URL.
+const useSsl = process.env.DATABASE_SSL !== 'false';
 
 const poolConfig = process.env.DATABASE_URL
   ? {
       connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
-      max: 20,
+      ssl: useSsl ? { rejectUnauthorized: false } : false,
+      max: parseInt(process.env.DB_POOL_MAX, 10) || 10,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
     }
@@ -26,14 +28,11 @@ const poolConfig = process.env.DATABASE_URL
 
 const pool = new Pool(poolConfig);
 
-// Test database connection
-pool.on('connect', () => {
-  console.log('✅ Database connected successfully');
-});
-
+// An idle client can be dropped by the server (serverless Postgres such as
+// Neon does this). pg removes the broken client from the pool, so log it and
+// keep serving instead of crashing the process.
 pool.on('error', (err) => {
-  console.error('❌ Unexpected database error:', err);
-  process.exit(-1);
+  console.error('⚠️  Idle database client error:', err.message);
 });
 
 // Helper function for transactions

@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { parsePagination } = require('../utils/pagination');
 
 /**
  * @route   GET /api/requests
@@ -15,22 +16,22 @@ const getAllRequests = async (req, res, next) => {
             assigned_technician_id,
             is_overdue,
             search,
-            page = 1,
-            limit = 20,
         } = req.query;
+        const { page, limit, offset } = parsePagination(req.query);
 
-        const offset = (page - 1) * limit;
         const conditions = ['mr.deleted_at IS NULL'];
         const values = [];
         let paramCount = 1;
 
         // Non-managers can only see requests for their teams
         if (req.user.role !== 'Manager') {
-            conditions.push(`EXISTS (
+            // ...plus the requests they raised themselves
+            conditions.push(`(mr.created_by_user_id = $${paramCount} OR EXISTS (
         SELECT 1 FROM team_members tm
         WHERE tm.team_id = mr.maintenance_team_id
-        AND tm.user_id = $${paramCount++}
-      )`);
+        AND tm.user_id = $${paramCount}
+      ))`);
+            paramCount++;
             values.push(req.user.id);
         }
 
@@ -116,8 +117,8 @@ const getAllRequests = async (req, res, next) => {
             success: true,
             data: result.rows,
             pagination: {
-                page: parseInt(page),
-                limit: parseInt(limit),
+                page,
+                limit,
                 total,
                 pages: Math.ceil(total / limit),
             },
@@ -141,11 +142,13 @@ const getKanbanRequests = async (req, res, next) => {
 
         // Filter by team for non-managers
         if (req.user.role !== 'Manager') {
-            conditions.push(`EXISTS (
+            // ...plus the requests they raised themselves
+            conditions.push(`(mr.created_by_user_id = $${paramCount} OR EXISTS (
         SELECT 1 FROM team_members tm
         WHERE tm.team_id = mr.maintenance_team_id
-        AND tm.user_id = $${paramCount++}
-      )`);
+        AND tm.user_id = $${paramCount}
+      ))`);
+            paramCount++;
             values.push(req.user.id);
         } else if (maintenance_team_id) {
             conditions.push(`mr.maintenance_team_id = $${paramCount++}`);
@@ -238,11 +241,13 @@ const getCalendarRequests = async (req, res, next) => {
 
         // Filter by team for non-managers
         if (req.user.role !== 'Manager') {
-            conditions.push(`EXISTS (
+            // ...plus the requests they raised themselves
+            conditions.push(`(mr.created_by_user_id = $${paramCount} OR EXISTS (
         SELECT 1 FROM team_members tm
         WHERE tm.team_id = mr.maintenance_team_id
-        AND tm.user_id = $${paramCount++}
-      )`);
+        AND tm.user_id = $${paramCount}
+      ))`);
+            paramCount++;
             values.push(req.user.id);
         } else if (maintenance_team_id) {
             conditions.push(`mr.maintenance_team_id = $${paramCount++}`);
@@ -283,6 +288,7 @@ const getCalendarRequests = async (req, res, next) => {
                 status: row.status,
                 assigned_technician: row.assigned_technician_name,
                 description: row.description,
+                duration_hours: row.duration_hours,
             },
         }));
 
@@ -351,8 +357,8 @@ const getRequestById = async (req, res, next) => {
             });
         }
 
-        // Check team membership for non-managers
-        if (req.user.role !== 'Manager') {
+        // Non-managers: requester or member of the handling team
+        if (req.user.role !== 'Manager' && result.rows[0].created_by_user_id !== req.user.id) {
             const teamCheck = await db.query(
                 'SELECT id FROM team_members WHERE team_id = $1 AND user_id = $2',
                 [result.rows[0].team_id, req.user.id]

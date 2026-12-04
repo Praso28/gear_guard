@@ -1,9 +1,27 @@
 require('dotenv').config();
 const app = require('./src/app');
 const db = require('./src/config/database');
-const { initCronJobs } = require('./src/jobs/cronJobs');
+const { initCronJobs, stopCronJobs } = require('./src/jobs/cronJobs');
 
 const PORT = process.env.PORT || 5000;
+
+// Fail fast on missing or placeholder secrets
+const checkEnvironment = () => {
+    const missing = ['JWT_SECRET', 'JWT_REFRESH_SECRET'].filter((key) => !process.env[key]);
+    if (missing.length > 0) {
+        console.error(`❌ Missing required environment variables: ${missing.join(', ')}`);
+        process.exit(1);
+    }
+    if (
+        process.env.NODE_ENV === 'production' &&
+        ['JWT_SECRET', 'JWT_REFRESH_SECRET'].some((key) =>
+            process.env[key].includes('change_this')
+        )
+    ) {
+        console.error('❌ JWT secrets still use the placeholder values from .env.example');
+        process.exit(1);
+    }
+};
 
 // Test database connection
 const testDatabase = async () => {
@@ -17,9 +35,13 @@ const testDatabase = async () => {
     }
 };
 
+let server;
+
 // Start server
 const startServer = async () => {
     try {
+        checkEnvironment();
+
         // Test database connection
         await testDatabase();
 
@@ -27,8 +49,7 @@ const startServer = async () => {
         initCronJobs();
 
         // Start HTTP server
-        const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : 'localhost';
-        app.listen(PORT, () => {
+        server = app.listen(PORT, () => {
             console.log('');
             console.log('═══════════════════════════════════════════════════════');
             console.log('   🛠️  GEARGUARD - Maintenance Management System');
@@ -52,14 +73,24 @@ process.on('unhandledRejection', (err) => {
     process.exit(1);
 });
 
-// Handle SIGINT (Ctrl+C)
-process.on('SIGINT', () => {
-    console.log('\n\n⏹️  Shutting down server...');
-    db.pool.end(() => {
-        console.log('✅ Database connections closed');
-        process.exit(0);
-    });
-});
+// Graceful shutdown: Ctrl+C locally, SIGTERM from the host on redeploy
+const shutdown = (signal) => {
+    console.log(`\n⏹️  ${signal} received, shutting down...`);
+    stopCronJobs();
+    const closePool = () =>
+        db.pool.end(() => {
+            console.log('✅ Database connections closed');
+            process.exit(0);
+        });
+    if (server) {
+        server.close(closePool);
+    } else {
+        closePool();
+    }
+};
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 // Start the server
 startServer();

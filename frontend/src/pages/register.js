@@ -11,7 +11,6 @@ export default function RegisterPage() {
         full_name: '',
         email: '',
         password: '',
-        role: 'User', // Default role
         phone: '',
     });
     const [isLoading, setIsLoading] = useState(false);
@@ -92,21 +91,10 @@ export default function RegisterPage() {
                                 />
                             </div>
 
-                            <div>
-                                <label htmlFor="role" className="label">Role</label>
-                                <select
-                                    id="role"
-                                    name="role"
-                                    className="input"
-                                    value={formData.role}
-                                    onChange={handleChange}
-                                >
-                                    <option value="User">User (Requester)</option>
-                                    <option value="Technician">Technician</option>
-                                    <option value="Manager">Manager</option>
-                                </select>
-                                <p className="text-xs text-gray-500 mt-1">Select your role for the demo.</p>
-                            </div>
+                            <p className="text-xs text-gray-500">
+                                New accounts start as requesters (User role). To try the Technician
+                                or Manager views, use a demo account on the sign-in page.
+                            </p>
 
                             <div>
                                 <label htmlFor="password" className="label">Password</label>

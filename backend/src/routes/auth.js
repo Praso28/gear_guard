@@ -37,10 +37,6 @@ const router = express.Router();
  *                 minLength: 6
  *               full_name:
  *                 type: string
- *               role:
- *                 type: string
- *                 enum: [User, Technician, Manager]
- *                 default: User
  *               phone:
  *                 type: string
  *     responses:
@@ -55,7 +51,6 @@ router.post(
         body('email').isEmail().withMessage('Valid email required'),
         body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
         body('full_name').trim().notEmpty().withMessage('Full name required'),
-        body('role').optional().isIn(['User', 'Technician', 'Manager']),
         validate,
     ],
     register
@@ -169,6 +164,17 @@ router.get('/me', authenticateToken, getProfile);
  *       200:
  *         description: Profile updated
  */
-router.put('/profile', authenticateToken, updateProfile);
+router.put(
+    '/profile',
+    authenticateToken,
+    [
+        body('new_password')
+            .optional()
+            .isLength({ min: 6 })
+            .withMessage('New password must be at least 6 characters'),
+        validate,
+    ],
+    updateProfile
+);
 
 module.exports = router;

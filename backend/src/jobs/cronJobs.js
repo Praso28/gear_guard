@@ -1,12 +1,12 @@
 const cron = require('node-cron');
 const db = require('../config/database');
-require('dotenv').config();
+const { resetDatabase } = require('../db/setup');
 
 /**
  * Mark overdue maintenance requests
  * Runs every hour
  */
-const markOverdueRequests = cron.schedule('0 * * * *', async () => {
+const markOverdueRequests = async () => {
     try {
         console.log('[CRON] Running overdue detection...');
 
@@ -46,13 +46,13 @@ const markOverdueRequests = cron.schedule('0 * * * *', async () => {
     } catch (error) {
         console.error('[CRON] Error marking overdue requests:', error);
     }
-});
+};
 
 /**
  * Send preventive maintenance reminders
  * Runs daily at 8 AM
  */
-const sendPreventiveMaintenanceReminders = cron.schedule('0 8 * * *', async () => {
+const sendPreventiveMaintenanceReminders = async () => {
     try {
         console.log('[CRON] Checking upcoming preventive maintenance...');
 
@@ -100,7 +100,7 @@ const sendPreventiveMaintenanceReminders = cron.schedule('0 8 * * *', async () =
                     [
                         'maintenance_request',
                         req.id,
-                        'REMINDER_SENT',
+                        'REMINDER_DUE',
                         JSON.stringify({
                             scheduled_date: req.scheduled_date,
                             recipient: req.assigned_technician_email
@@ -114,13 +114,13 @@ const sendPreventiveMaintenanceReminders = cron.schedule('0 8 * * *', async () =
     } catch (error) {
         console.error('[CRON] Error sending preventive maintenance reminders:', error);
     }
-});
+};
 
 /**
  * Check warranty expiration
  * Runs daily at 9 AM
  */
-const checkWarrantyExpiration = cron.schedule('0 9 * * *', async () => {
+const checkWarrantyExpiration = async () => {
     try {
         console.log('[CRON] Checking warranty expirations...');
 
@@ -173,47 +173,68 @@ const checkWarrantyExpiration = cron.schedule('0 9 * * *', async () => {
     } catch (error) {
         console.error('[CRON] Error checking warranty expiration:', error);
     }
-});
+};
+
+const JOBS = [
+    { name: 'Overdue detection', schedule: '0 * * * *', run: () => markOverdueRequests() },
+    { name: 'Preventive maintenance reminders', schedule: '0 8 * * *', run: () => sendPreventiveMaintenanceReminders() },
+    { name: 'Warranty expiration check', schedule: '0 9 * * *', run: () => checkWarrantyExpiration() },
+];
 
 /**
- * Initialize cron jobs
+ * Public demo only: restore the demo data every night so one visitor's edits
+ * or deletions don't break the demo for the next. DESTRUCTIVE, so it needs its
+ * own explicit flag (DEMO_RESET_DAILY=true).
+ */
+const resetDemoData = async () => {
+    try {
+        console.log('[CRON] Resetting demo data...');
+        await resetDatabase();
+        console.log('[CRON] Demo data restored');
+    } catch (error) {
+        console.error('[CRON] Error resetting demo data:', error);
+    }
+};
+
+let tasks = [];
+
+/**
+ * Initialize cron jobs. Jobs are only scheduled here, so ENABLE_CRON_JOBS=false
+ * really keeps them off.
  */
 const initCronJobs = () => {
-    const ENABLE_CRON = process.env.ENABLE_CRON_JOBS !== 'false';
-
-    if (!ENABLE_CRON) {
+    if (process.env.ENABLE_CRON_JOBS === 'false') {
         console.log('⏸️  Cron jobs disabled (set ENABLE_CRON_JOBS=true to enable)');
         return;
     }
 
     console.log('⏰ Initializing cron jobs...');
+    const jobs =
+        process.env.DEMO_RESET_DAILY === 'true'
+            ? [...JOBS, { name: 'Demo data reset', schedule: '0 3 * * *', run: () => resetDemoData() }]
+            : JOBS;
 
-    markOverdueRequests.start();
-    console.log('  ✓ Overdue detection: Every hour');
-
-    sendPreventiveMaintenanceReminders.start();
-    console.log('  ✓ Preventive maintenance reminders: Daily at 8 AM');
-
-    checkWarrantyExpiration.start();
-    console.log('  ✓ Warranty expiration check: Daily at 9 AM');
-
-    console.log('✅ All cron jobs started');
+    tasks = jobs.map((job) => {
+        const task = cron.schedule(job.schedule, job.run, { name: job.name });
+        console.log(`  ✓ ${job.name}: ${job.schedule}`);
+        return task;
+    });
 };
 
 /**
  * Stop all cron jobs
  */
 const stopCronJobs = () => {
-    markOverdueRequests.stop();
-    sendPreventiveMaintenanceReminders.stop();
-    checkWarrantyExpiration.stop();
-    console.log('⏹️  All cron jobs stopped');
+    tasks.forEach((task) => task.stop());
+    tasks = [];
 };
 
 module.exports = {
+    JOBS,
     initCronJobs,
     stopCronJobs,
     markOverdueRequests,
     sendPreventiveMaintenanceReminders,
     checkWarrantyExpiration,
+    resetDemoData,
 };

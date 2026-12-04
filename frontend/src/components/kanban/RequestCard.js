@@ -3,7 +3,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { formatDistanceToNow } from 'date-fns';
 import { PRIORITY_COLORS } from '../../lib/constants';
 
-export default function RequestCard({ request, isDragging = false }) {
+export default function RequestCard({ request, isDragging = false, assignOptions = [], onAssign }) {
     const {
         attributes,
         listeners,
@@ -75,6 +75,33 @@ export default function RequestCard({ request, isDragging = false }) {
                     </div>
                 )}
             </div>
+
+            {/* Technician picker (team members and managers, open requests only) */}
+            {onAssign && assignOptions.length > 0 && ['New', 'In Progress'].includes(request.status) && (
+                <div className="mb-3">
+                    <label className="sr-only" htmlFor={`assign-${request.id}`}>
+                        Assign technician
+                    </label>
+                    <select
+                        id={`assign-${request.id}`}
+                        className="w-full text-xs border border-gray-300 rounded px-2 py-1 bg-white text-gray-700"
+                        value={request.assigned_technician_id || ''}
+                        // Keep clicks on the picker from starting a drag
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        onChange={(e) => e.target.value && onAssign(request, e.target.value)}
+                    >
+                        <option value="" disabled>
+                            {request.assigned_technician_id ? 'Reassign…' : 'Assign technician…'}
+                        </option>
+                        {assignOptions.map((member) => (
+                            <option key={member.user_id} value={member.user_id}>
+                                {member.full_name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
 
             {/* Scheduled Date & Overdue Warning */}
             {request.scheduled_date && (
