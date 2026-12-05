@@ -3,7 +3,10 @@
  */
 
 const errorHandler = (err, req, res, next) => {
-    console.error('Error:', err);
+    const statusCode = err.statusCode || err.status || 500;
+    if (statusCode >= 500) {
+        console.error('Error:', err);
+    }
 
     // PostgreSQL errors
     if (err.code) {
@@ -59,11 +62,16 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
-    // Default error
-    const statusCode = err.statusCode || 500;
+    // Malformed JSON body
+    if (err.type === 'entity.parse.failed') {
+        return res.status(400).json({ success: false, message: 'Malformed JSON body' });
+    }
+
+    // Default error. Internal details stay in the logs in production.
+    const hideDetails = statusCode >= 500 && process.env.NODE_ENV === 'production';
     res.status(statusCode).json({
         success: false,
-        message: err.message || 'Internal server error',
+        message: hideDetails ? 'Internal server error' : err.message || 'Internal server error',
         ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
     });
 };

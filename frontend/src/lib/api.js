@@ -1,7 +1,9 @@
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+// Empty string = same origin, which is how production runs (Express serves
+// this app). Set NEXT_PUBLIC_API_URL=http://localhost:5000 for `npm run dev`.
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
 // Create axios instance
 const api = axios.create({

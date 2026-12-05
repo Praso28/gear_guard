@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Layout from '../components/layout/Layout';
 import useAuthStore from '../store/authStore';
-import api from '../lib/api';
+import api, { API_URL } from '../lib/api';
 import { ROLES } from '../lib/constants';
 
 export default function HomePage() {
@@ -189,7 +189,7 @@ export default function HomePage() {
                             </p>
                         </div>
                         <a
-                            href="http://localhost:5000/api-docs"
+                            href={`${API_URL}/api-docs`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-6 py-3 bg-white text-primary-600 rounded-lg font-medium hover:bg-gray-100 transition-colors"

@@ -84,7 +84,7 @@ router.get('/categories', authenticateToken, getCategories);
 router.get(
     '/:id',
     authenticateToken,
-    [param('id').isUUID().withMessage('Invalid equipment ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid equipment ID'), validate],
     getEquipmentById
 );
 
@@ -113,7 +113,7 @@ router.get(
 router.get(
     '/:id/maintenance-requests',
     authenticateToken,
-    [param('id').isUUID().withMessage('Invalid equipment ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid equipment ID'), validate],
     getEquipmentMaintenanceRequests
 );
 
@@ -158,7 +158,7 @@ router.post(
         body('equipment_name').trim().notEmpty().withMessage('Equipment name required'),
         body('serial_number').trim().notEmpty().withMessage('Serial number required'),
         body('default_maintenance_team_id')
-            .isUUID()
+            .isUUID('loose')
             .withMessage('Valid maintenance team ID required'),
         validate,
     ],
@@ -187,7 +187,7 @@ router.put(
     '/:id',
     authenticateToken,
     requireManager,
-    [param('id').isUUID().withMessage('Invalid equipment ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid equipment ID'), validate],
     updateEquipment
 );
 
@@ -213,7 +213,7 @@ router.delete(
     '/:id',
     authenticateToken,
     requireManager,
-    [param('id').isUUID().withMessage('Invalid equipment ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid equipment ID'), validate],
     deleteEquipment
 );
 

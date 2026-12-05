@@ -107,7 +107,7 @@ router.get('/calendar', authenticateToken, getCalendarRequests);
 router.get(
     '/:id',
     authenticateToken,
-    [param('id').isUUID().withMessage('Invalid request ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid request ID'), validate],
     getRequestById
 );
 
@@ -155,7 +155,7 @@ router.post(
     [
         body('subject').trim().notEmpty().withMessage('Subject required'),
         body('request_type').isIn(['Corrective', 'Preventive']).withMessage('Invalid request type'),
-        body('equipment_id').isUUID().withMessage('Valid equipment ID required'),
+        body('equipment_id').isUUID('loose').withMessage('Valid equipment ID required'),
         validate,
     ],
     createRequest
@@ -182,7 +182,7 @@ router.post(
 router.put(
     '/:id',
     authenticateToken,
-    [param('id').isUUID().withMessage('Invalid request ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid request ID'), validate],
     updateRequest
 );
 
@@ -224,7 +224,7 @@ router.patch(
     '/:id/status',
     authenticateToken,
     [
-        param('id').isUUID().withMessage('Invalid request ID'),
+        param('id').isUUID('loose').withMessage('Invalid request ID'),
         body('status')
             .isIn(['In Progress', 'Repaired', 'Scrap'])
             .withMessage('Invalid status'),
@@ -266,8 +266,8 @@ router.patch(
     '/:id/assign',
     authenticateToken,
     [
-        param('id').isUUID().withMessage('Invalid request ID'),
-        body('assigned_technician_id').isUUID().withMessage('Valid technician ID required'),
+        param('id').isUUID('loose').withMessage('Invalid request ID'),
+        body('assigned_technician_id').isUUID('loose').withMessage('Valid technician ID required'),
         validate,
     ],
     assignTechnician
@@ -295,7 +295,7 @@ router.delete(
     '/:id',
     authenticateToken,
     requireManager,
-    [param('id').isUUID().withMessage('Invalid request ID'), validate],
+    [param('id').isUUID('loose').withMessage('Invalid request ID'), validate],
     deleteRequest
 );
 

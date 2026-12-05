@@ -2,7 +2,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import RequestCard from './RequestCard';
 
-export default function KanbanColumn({ id, title, color, requests }) {
+export default function KanbanColumn({ id, title, color, requests, getAssignOptions, onAssign }) {
     const { setNodeRef, isOver } = useDroppable({ id });
 
     return (
@@ -33,7 +33,12 @@ export default function KanbanColumn({ id, title, color, requests }) {
                         </div>
                     ) : (
                         requests.map((request) => (
-                            <RequestCard key={request.id} request={request} />
+                            <RequestCard
+                                key={request.id}
+                                request={request}
+                                assignOptions={getAssignOptions ? getAssignOptions(request) : []}
+                                onAssign={onAssign}
+                            />
                         ))
                     )}
                 </SortableContext>

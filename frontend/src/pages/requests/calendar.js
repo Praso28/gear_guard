@@ -45,21 +45,17 @@ export default function CalendarPage() {
             if (selectedTeam) params.append('maintenance_team_id', selectedTeam);
 
             const response = await api.get(`/api/requests/calendar?${params.toString()}`);
-            const calendarEvents = (response.data.data || []).map(event => ({
+            // The API already returns FullCalendar-shaped events
+            const calendarEvents = (response.data.data || []).map((event) => ({
                 id: event.id,
-                title: event.subject || event.equipment_name,
-                start: event.scheduled_date,
+                title: event.title || event.extendedProps?.equipment_name,
+                start: event.start,
                 extendedProps: {
-                    description: event.description,
-                    equipment_name: event.equipment_name,
-                    team_name: event.team_name,
-                    team_id: event.team_id,
-                    status: event.status,
-                    assigned_technician_name: event.assigned_technician_name,
-                    duration_hours: event.duration_hours,
+                    ...event.extendedProps,
+                    assigned_technician_name: event.extendedProps?.assigned_technician,
                 },
-                backgroundColor: getTeamColor(event.team_id),
-                borderColor: getTeamColor(event.team_id),
+                backgroundColor: getTeamColor(event.extendedProps?.team_id),
+                borderColor: getTeamColor(event.extendedProps?.team_id),
             }));
             setEvents(calendarEvents);
         } catch (error) {
@@ -73,7 +69,8 @@ export default function CalendarPage() {
     const getTeamColor = (teamId) => {
         const colors = ['#0284c7', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777'];
         if (!teamId) return colors[0];
-        const index = teamId.charCodeAt(0) % colors.length;
+        const hash = [...teamId].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 0);
+        const index = hash % colors.length;
         return colors[index];
     };
 

@@ -1,35 +1,21 @@
-const fs = require('fs').promises;
-const path = require('path');
+// DESTRUCTIVE: drops every table, recreates the schema and loads demo data.
+// Use for local development only. Production uses `npm run db:migrate`.
+require('dotenv').config();
 const db = require('../src/config/database');
+const { resetDatabase } = require('../src/db/setup');
 
-async function setupDatabase() {
-    try {
-        console.log('🔄 Starting database setup...');
-
-        // Read SQL files
-        const schemaPath = path.join(__dirname, '../../database/schema.sql');
-        const seedPath = path.join(__dirname, '../../database/seed.sql');
-
-        console.log('📖 Reading SQL files...');
-        const schemaSql = await fs.readFile(schemaPath, 'utf8');
-        const seedSql = await fs.readFile(seedPath, 'utf8');
-
-        // Execute Schema
-        console.log('🏗️  Creating database schema...');
-        await db.query(schemaSql);
-        console.log('✅ Schema created successfully');
-
-        // Execute Seed
-        console.log('🌱 Seeding database...');
-        await db.query(seedSql);
-        console.log('✅ Database seeded successfully');
-
-        console.log('✨ Database setup completed successfully!');
-        process.exit(0);
-    } catch (error) {
-        console.error('❌ Error setting up database:', error);
-        process.exit(1);
-    }
+if (process.env.NODE_ENV === 'production' && process.env.CONFIRM_RESET !== 'yes') {
+    console.error('Refusing to reset a production database. Set CONFIRM_RESET=yes to override.');
+    process.exit(1);
 }
 
-setupDatabase();
+resetDatabase()
+    .then(async () => {
+        console.log('✨ Database reset with schema and demo data');
+        await db.pool.end();
+    })
+    .catch(async (error) => {
+        console.error('❌ Error setting up database:', error);
+        await db.pool.end();
+        process.exit(1);
+    });

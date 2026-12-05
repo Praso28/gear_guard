@@ -1,3 +1,4 @@
+const path = require('path');
 const swaggerJsdoc = require('swagger-jsdoc');
 
 const options = {
@@ -7,15 +8,11 @@ const options = {
             title: 'GearGuard API',
             version: '1.0.0',
             description: 'Maintenance Management System REST API',
-            contact: {
-                name: 'GearGuard Support',
-                email: 'support@gearguard.com',
-            },
         },
         servers: [
             {
-                url: 'http://localhost:5000',
-                description: 'Development server',
+                url: '/',
+                description: 'This server',
             },
         ],
         components: {
@@ -43,7 +40,7 @@ const options = {
             },
         ],
     },
-    apis: ['./src/routes/*.js'], // Path to route files for JSDoc comments
+    apis: [path.join(__dirname, '../routes/*.js')], // JSDoc comments in the route files
 };
 
 const swaggerSpec = swaggerJsdoc(options);

@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { parsePagination } = require('../utils/pagination');
 
 /**
  * @route   GET /api/equipment
@@ -13,13 +14,9 @@ const getAllEquipment = async (req, res, next) => {
             assigned_employee_id,
             is_usable,
             search,
-            page = 1,
-            limit = 20,
         } = req.query;
+        const { page, limit, offset } = parsePagination(req.query);
 
-        console.log('🔍 GET /api/equipment query params:', req.query);
-
-        const offset = (page - 1) * limit;
         const conditions = ['e.deleted_at IS NULL'];
         const values = [];
         let paramCount = 1;
@@ -91,8 +88,8 @@ const getAllEquipment = async (req, res, next) => {
             success: true,
             data: result.rows,
             pagination: {
-                page: parseInt(page),
-                limit: parseInt(limit),
+                page,
+                limit,
                 total,
                 pages: Math.ceil(total / limit),
             },
