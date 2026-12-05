@@ -2,7 +2,7 @@
 
 GearGuard is a maintenance management system for equipment-heavy teams. It keeps an asset register, routes repair requests to the right maintenance team, moves them through a Kanban workflow and schedules preventive maintenance on a calendar. It is built with Express, PostgreSQL and Next.js.
 
-**Live demo:** _coming soon_
+**Live demo:** [gearguard-e3f0.onrender.com](https://gearguard-e3f0.onrender.com) (free instance, the first load after a quiet spell takes about a minute)
 
 [![CI](https://github.com/Praso28/gear_guard/actions/workflows/ci.yml/badge.svg)](https://github.com/Praso28/gear_guard/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
